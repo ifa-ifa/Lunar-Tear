@@ -65,17 +65,73 @@ LONG WINAPI VectoredExceptionHandler(EXCEPTION_POINTERS* exceptionInfo) {
         logFile << std::format("Code: {:#010x}\n", record->ExceptionCode);
         logFile << std::format("Address: {} + {:#x}\n\n", faultModule, faultOffset);
 
+
+        auto attemptReadMemory = [](const void* ptr, size_t size = 50) -> std::vector<std::byte> {
+            std::vector<std::byte> data(size);
+            SIZE_T read = 0;
+            ReadProcessMemory(GetCurrentProcess(), ptr, data.data(), size, &read);
+            data.resize(read);
+            return data;
+        };
+
+        auto dumpRegisterMemory = [&](std::string_view regName, DWORD64 regValue, size_t size = 64) {
+            auto bytes = attemptReadMemory(reinterpret_cast<const void*>(regValue), size);
+            if (bytes.empty()) {
+                return;
+            }
+
+            logFile << std::format("--- {} ({:#018x}) [{} bytes] ---\n", regName, regValue, bytes.size());
+
+            for (size_t offset = 0; offset < bytes.size(); offset += 16) {
+                logFile << std::format("{:#018x}: ", regValue + offset);
+
+                std::string ascii;
+                for (size_t i = 0; i < 16; ++i) {
+                    if (offset + i < bytes.size()) {
+                        uint8_t b = std::to_integer<uint8_t>(bytes[offset + i]);
+                        logFile << std::format("{:02x} ", b);
+                        ascii += (b >= 32 && b <= 126) ? static_cast<char>(b) : '.';
+                    }
+                    else {
+                        logFile << "   ";
+                    }
+                }
+
+                logFile << std::format(" |{}|\n", ascii);
+            }
+            logFile << "\n";
+            };
+
+        // Print registers
         logFile << std::format("RAX: {:#018x}  RBX: {:#018x}  RCX: {:#018x}  RDX: {:#018x}\n", context->Rax, context->Rbx, context->Rcx, context->Rdx);
         logFile << std::format("RSI: {:#018x}  RDI: {:#018x}  RBP: {:#018x}  RSP: {:#018x}\n", context->Rsi, context->Rdi, context->Rbp, context->Rsp);
         logFile << std::format("R8:  {:#018x}  R9:  {:#018x}  R10: {:#018x}  R11: {:#018x}\n", context->R8, context->R9, context->R10, context->R11);
         logFile << std::format("R12: {:#018x}  R13: {:#018x}  R14: {:#018x}  R15: {:#018x}\n", context->R12, context->R13, context->R14, context->R15);
         logFile << std::format("RIP: {:#018x}\n\n", context->Rip);
 
+        // Attempt memory dump for all registers (skips non-pointers automatically)
+        dumpRegisterMemory("RAX", context->Rax);
+        dumpRegisterMemory("RBX", context->Rbx);
+        dumpRegisterMemory("RCX", context->Rcx);
+        dumpRegisterMemory("RDX", context->Rdx);
+        dumpRegisterMemory("RSI", context->Rsi);
+        dumpRegisterMemory("RDI", context->Rdi);
+        dumpRegisterMemory("RBP", context->Rbp);
+        dumpRegisterMemory("RSP", context->Rsp, 256);
+        dumpRegisterMemory("R8", context->R8);
+        dumpRegisterMemory("R9", context->R9);
+        dumpRegisterMemory("R10", context->R10);
+        dumpRegisterMemory("R11", context->R11);
+        dumpRegisterMemory("R12", context->R12);
+        dumpRegisterMemory("R13", context->R13);
+        dumpRegisterMemory("R14", context->R14);
+        dumpRegisterMemory("R15", context->R15);
+        dumpRegisterMemory("RIP", context->Rip);
+
         logFile << "Call Stack:\n";
         HANDLE process = GetCurrentProcess();
         HANDLE thread = GetCurrentThread();
 
-        // 1. Tell DbgHelp to clean up C++ names and load line data
         SymSetOptions(SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS | SYMOPT_LOAD_LINES);
         SymInitialize(process, NULL, TRUE);
 
