@@ -1,5 +1,6 @@
 #include "ArchivePatcher.h"
 #include "Common/Logger.h"
+#include "ModLoader.h"
 #include "replicant/arc.h"
 #include "replicant/bxon.h"
 
@@ -11,18 +12,6 @@
 #include <expected>
 
 using enum Logger::LogCategory;
-
-namespace {
-
-    uint32_t CalculateHash(std::string_view s) {
-        uint32_t hash = 0x811c9dc5;
-        for (char c : s) {
-            hash *= 0x01000193;              
-            hash ^= static_cast<uint8_t>(c); 
-        }
-        return hash;
-    }
-}
 
 std::vector<ModArchive> g_patched_archive_mods;
 
@@ -152,7 +141,7 @@ bool GeneratePatchedIndex() {
         auto& all_file_entries = main_param->fileEntries;
         std::sort(all_file_entries.begin(), all_file_entries.end(),
             [](const replicant::FileEntry& a, const replicant::FileEntry& b) {
-                return CalculateHash(a.name) < CalculateHash(b.name);
+                return replicant::fnv1_32(a.name) < replicant::fnv1_32(b.name);
             }
         );
 
