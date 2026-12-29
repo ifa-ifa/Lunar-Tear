@@ -11,7 +11,6 @@
 #include <fstream>
 #include <algorithm>
 #include <nlohmann/json.hpp>
-#include <iostream>
 using json = nlohmann::json;
 using enum Logger::LogCategory;
 
@@ -25,6 +24,7 @@ namespace {
         std::vector<std::pair<std::string, std::filesystem::path>> potentialTextures; // <filename, FullPath>
         std::vector<std::pair<std::string, std::filesystem::path>> potentialScripts;  // <filename, FullPath>
         std::vector<std::filesystem::path> potentialWeapons;
+        std::vector<std::filesystem::path> potentialOutfits;
         std::vector<std::filesystem::path> plugins;
         std::filesystem::path archivePath;
     };
@@ -42,6 +42,7 @@ namespace {
     // Run all
     std::vector<std::pair<std::string, std::filesystem::path>> s_resolvedScriptsList;
     std::vector<nlohmann::json> resolvedWeaponsList;
+    std::vector<nlohmann::json> resolvedOutfitsList;
 
     std::map<std::string, CachedFile> s_fileCache;
     std::mutex s_stateMutex;
@@ -123,6 +124,7 @@ namespace {
         TABLE,
         SCRIPT,
         WEAPON,
+        OUTFIT,
         PLUGIN,
     };
 
@@ -155,6 +157,7 @@ void ScanModsAndResolveConflicts() {
     s_resolvedTexturesMap.clear();
     s_resolvedTablesMap.clear();
     s_resolvedScriptsList.clear();
+    resolvedOutfitsList.clear();
     g_patched_archive_mods.clear();
 
 
@@ -197,6 +200,9 @@ void ScanModsAndResolveConflicts() {
             else if (ext == ".json" && types.contains(WEAPON)) {
                 mod.potentialWeapons.push_back(path);
             }
+            else if (ext == ".json" && types.contains(OUTFIT)) {
+                mod.potentialOutfits.push_back(path);
+            }
 
             };
 
@@ -207,6 +213,7 @@ void ScanModsAndResolveConflicts() {
         ScanDirectoryIfExists(mod.rootPath / "scripts", fileProcessor, {SCRIPT});
         ScanDirectoryIfExists(mod.rootPath / "plugins", fileProcessor, {PLUGIN});
         ScanDirectoryIfExists(mod.rootPath / "weapons", fileProcessor, {WEAPON});
+        ScanDirectoryIfExists(mod.rootPath / "outfits", fileProcessor, {OUTFIT});
 
         ScanDirectoryIfExists(mod.rootPath / "loose", fileProcessor, {TEX});
         ScanDirectoryIfExists(mod.rootPath / "inject", fileProcessor, {SCRIPT} ,true);
@@ -252,7 +259,7 @@ void ScanModsAndResolveConflicts() {
         }
 
         for (const auto& path : mod.potentialWeapons) {
-            
+
             auto jdataRes = readJSON(path);
             if (!jdataRes) {
                 Logger::Log(Error) << "Failed to read json for weapon: " << path;
@@ -260,6 +267,17 @@ void ScanModsAndResolveConflicts() {
             }
             json jdata = *jdataRes;
             resolvedWeaponsList.push_back(jdata);
+        }
+
+        for (const auto& path : mod.potentialOutfits) {
+
+            auto jdataRes = readJSON(path);
+            if (!jdataRes) {
+                Logger::Log(Error) << "Failed to read json for outfit: " << path;
+                continue;
+            }
+            json jdata = *jdataRes;
+            resolvedOutfitsList.push_back(jdata);
         }
 
     }
@@ -319,6 +337,10 @@ void* LoadLooseTable(const char* relativePath, size_t& out_size) {
 
 std::vector<nlohmann::json> GetCustomWeapons() {
     return resolvedWeaponsList;
+}
+
+std::vector<nlohmann::json> GetCustomOutfits() {
+    return resolvedOutfitsList;
 }
 
 std::vector<std::vector<char>> GetInjectionScripts(const std::string& injectionPoint) {

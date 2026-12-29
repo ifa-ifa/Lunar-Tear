@@ -3,17 +3,12 @@
 #include "Game/Globals.h"
 #include "Game/Functions.h"
 #include "Common/Settings.h"
-#include "Game/d3d11.h"
 #include "ModLoader.h"
 #include "Hooks/Hooks.h"
-#include "VFS/ArchivePatcher.h"
 #include "Init.h"
 #include "Common/Backup.h"
-#include <chrono>
-#include <MinHook.h>
+#include "Game/Costumes.h"
 #include <tether/tether.h>
-#include <replicant/weapon.h>
-#include "Game/Weapons.h"
 
 using enum Logger::LogCategory;
 
@@ -66,6 +61,7 @@ DWORD WINAPI Initialize(LPVOID) {
         InstallSaveHooks();
         InstallStringHooks();
         InstallWeaponLoadHooks();
+        InstallCostumeHooks();
 
         // Swapchain and input objects are not initialised until after VFS is initialised
         // Avoid deadlock with VFS hook
@@ -77,6 +73,8 @@ DWORD WINAPI Initialize(LPVOID) {
         API::Init();
 
         ScanModsAndResolveConflicts();
+
+        costume::InitCostumeSystem();
 
         if (Settings::Instance().EnablePlugins) {
             LoadPlugins();

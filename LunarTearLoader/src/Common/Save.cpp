@@ -11,7 +11,7 @@ using enum Logger::LogCategory;
 
 namespace {
 
-	const std::filesystem::path saveFilePath("LunarTear/Gamedata/LTGamedata.json");
+	const std::filesystem::path saveFilePath("LunarTear/gamedata/LTGamedata.json");
 
 	std::deque<std::function<void()>> preSaveCallbacks;
 	std::deque<std::function<void()>> postSaveCallbacks;
@@ -248,6 +248,53 @@ namespace Save {
 
 		activeSave[key] = val;
 	}
+	void setStringInEverySlot(const std::string& key, const std::string& val) {
+		setString(key, val);
+
+		std::lock_guard saveFilelock(saveFileMutex);
+
+		// Start from an empty file (or none at all) the same way the slot writers do,
+		// so a value is kept even before any slot has been written
+		json jdata = json::array();
+		if (std::filesystem::exists(saveFilePath)) {
+			// A file that can't be read is left alone rather than written over
+			auto jdataRes = readJSON(saveFilePath);
+			if (!jdataRes || !jdataRes->is_array()) {
+				Logger::Log(Warning) << "Could not write '" << key << "' to the save file: it could not be read";
+				return;
+			}
+			jdata = *jdataRes;
+		}
+		else {
+			std::filesystem::create_directories(saveFilePath.parent_path());
+		}
+		while (jdata.size() < 7)
+			jdata.push_back(json::object());
+
+		for (auto& slot : jdata)
+			if (slot.is_object()) slot[key] = val;
+
+		auto tmpFilePath = saveFilePath.parent_path() / "LunarTearSave.tmp";
+		if (!saveJSON(tmpFilePath, jdata)) return;
+
+		std::error_code ec;
+		std::filesystem::rename(tmpFilePath, saveFilePath, ec);
+		if (ec)
+			Logger::Log(Error) << "Save replace failed: " << ec.message();
+	}
+
+	std::optional<std::string> getStringFromDisk(const std::string& key) {
+		std::lock_guard saveFilelock(saveFileMutex);
+
+		auto jdataRes = readJSON(saveFilePath);
+		if (!jdataRes || !jdataRes->is_array()) return std::nullopt;
+		for (const auto& slot : *jdataRes) {
+			if (slot.is_object() && slot.contains(key) && slot[key].is_string())
+				return slot[key].get<std::string>();
+		}
+		return std::nullopt;
+	}
+
 	std::optional<std::string> getString(const std::string& key) {
 		std::lock_guard lock(activeSaveMutex);
 

@@ -10,9 +10,10 @@
 #include "UnarchiveCommand.h"
 #include "TextureConvertCommand.h"
 #include "CreateWeaponAsset.h"
+#include "CreateCostumeAsset.h"
 #include "UnpackKPKCommand.h"
 
-#define UNSEALED_VERSIONS_VERSION "1.0.8"
+#define UNSEALED_VERSIONS_VERSION "1.0.9"
 
 void printUsage() {
     std::cout << "UnsealedVerses - A tool for editing Nier Replicant files.\nVersion " << UNSEALED_VERSIONS_VERSION << "\n\n";
@@ -48,6 +49,17 @@ void printUsage() {
     std::cout << "    assets_local_mesh_path should be local to game vfs.\n";
     std::cout << "    Your mesh can be wherever you want, i reccomend something like 'chara/weapon/[modname]/[weaponName]'.\n";
     std::cout << "    You will need ones of these weapon assets for every level, however they can all point to the same mesh.\n\n";
+    std::cout << "  create-costume-asset <model_name> <msh_vfs_path> <motion_vfs_path> <output_dir> <mdvl_vfs_path> <timl_source_file> <cs_motion_vfs_path> <cs_msh_vfs_path> [expression_param_vfs_path]\n";
+    std::cout << "    msh_vfs_path: the gameplay mesh\n";
+    std::cout << "      (e.g. chara/player/nier/nierexample/msh_nierexample).\n";
+    std::cout << "    mdvl_vfs_path: a MDVL file such as old_resource/chara/nier020_mdvl.\n";
+    std::cout << "    timl_source_file: filesystem path to a vanilla cutscene-model parts file\n";
+    std::cout << "      (e.g. <assets>/snow/chara/parts/parts_nier020_model).\n";
+    std::cout << "    story_motion_vfs_path: the cutscene motion matching the mdvl/timl\n";
+    std::cout << "      (e.g. motion/player/nier/mot_nier020).\n";
+    std::cout << "    cs_msh_vfs_path: the cutscene mesh.\n";
+    std::cout << "    expression_param_vfs_path: only for Kaine\n";
+    std::cout << "      (param/enemy/snow_data_expression_param/snow_data_expression_kaine015_param).\n";
     std::cout << "  unpack-kpk <input> <output_folder>\n";
     std::cout << "    Extracts all files from a KPK file into a specified folder.\n\n";
     std::cout << "\n";
@@ -84,6 +96,9 @@ int main(int argc, char* argv[]) {
     }
     else if (command_name == "create-weapon-asset") {
         command = std::make_unique<CreateWeaponAsset>(command_args);
+    }
+    else if (command_name == "create-costume-asset") {
+        command = std::make_unique<CreateCostumeAsset>(command_args);
     }
     else if (command_name == "unpack-kpk") {
         command = std::make_unique<UnpackKPKCommand>(command_args);

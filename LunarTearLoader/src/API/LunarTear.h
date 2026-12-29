@@ -8,8 +8,8 @@ extern "C" {
 #endif
 
 #define LUNAR_TEAR_VERSION_MAJOR 1
-#define LUNAR_TEAR_VERSION_MINOR 2
-#define LUNAR_TEAR_VERSION_PATCH 9
+#define LUNAR_TEAR_VERSION_MINOR 3
+#define LUNAR_TEAR_VERSION_PATCH 0
 
 #define LUNAR_TEAR_API_VERSION ((LUNAR_TEAR_VERSION_MAJOR << 16) | \
                                 (LUNAR_TEAR_VERSION_MINOR << 8)  | \

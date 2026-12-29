@@ -14,7 +14,8 @@ Any other files or assets - [Custom Archives](Custom-Archives.md)
 Scripting - [Scripts](Scripts.md), [Game Lua API](Game-Lua-API.md), [LT Lua API](LT-Lua-API.md)  
 Plugins - [Plugins](Plugins.md)  
 Tables - [Tables](Tables.md)  
-Custom Weapons - [Custom Weapons](Custom-Weapons.md)  
+Custom Weapons - [Creating Custom Weapons](Creating-Custom-Weapons.md)  
+Custom Outfits - [Custom Outfits](Creating-Custom-Outfits.md)  
 
 ## Preparing a mod
 

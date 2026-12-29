@@ -2,8 +2,6 @@
 #include "Hooks/Hooks.h"
 #include "Game/Globals.h"
 #include "Common/Logger.h"
-#include <cstdint>
-
 
 using enum Logger::LogCategory;
 
@@ -38,6 +36,40 @@ namespace {
     saveTo7thSlot_t saveTo7thSlot_original = nullptr;
 
 
+    // Called for the options menus OK and a new game
+    typedef void(__fastcall* copyProgressBlock_t)(void* gamedata);
+    copyProgressBlock_t copyProgressBlock_original = nullptr;
+    copyProgressBlock_t copyProgressBlockOnEvent_original = nullptr;
+
+    // Not a save, but the same data so run the same callbacks so mod data stays out of it
+    void copyProgressBlock_detoured(void* gamedata) {
+        Save::exePreSaveCallbacks();
+        copyProgressBlock_original(gamedata);
+        Save::exePostSaveCallbacks();
+    }
+
+    void copyProgressBlockOnEvent_detoured(void* gamedata) {
+        Save::exePreSaveCallbacks();
+        copyProgressBlockOnEvent_original(gamedata);
+        Save::exePostSaveCallbacks();
+    }
+
+    typedef void(__fastcall* copyToProgressBlock_t)(void* source);
+    copyToProgressBlock_t copyToProgressBlock_original = nullptr;
+    typedef bool(__fastcall* copyToProgressBlockOnLoad_t)(void* source);
+    copyToProgressBlockOnLoad_t copyToProgressBlockOnLoad_original = nullptr;
+
+    void copyToProgressBlock_detoured(void* source) {
+        copyToProgressBlock_original(source);
+        Save::exePostLoadCallbacks();
+    }
+
+    bool copyToProgressBlockOnLoad_detoured(void* source) {
+        const bool res = copyToProgressBlockOnLoad_original(source);
+        Save::exePostLoadCallbacks();
+        return res;
+    }
+
     bool loadPlayerData_detoured(void* gamedata, uint32_t slot) {
 
         bool res = loadPlayerData_original(gamedata, slot);
@@ -70,10 +102,10 @@ namespace {
     }
     void saveTo7thSlot_detoured(void* gamedata, uint32_t slot) {
     
-        // This is rough, since we are copying serialised data it should already be vanilla compatible,
-        //   but users may be confusted that their callbacks are not being called here
 
+        Save::exePreSaveCallbacks();
         saveTo7thSlot_original(gamedata, slot);
+        Save::exePostSaveCallbacks();
         Save::copySlot(slot, 6);
 
         // The game here clears slots 1-3
@@ -99,6 +131,10 @@ bool InstallSaveHooks() {
     InstallHook(savePlayerData_target, &savePlayerData_detoured, &savePlayerData_original, "savePlayerData");
     InstallHook(loadFrom7thSlot_target, &loadFrom7thSlot_detoured, &loadFrom7thSlot_original, "loadFrom7thSlot");
     InstallHook(saveTo7thSlot_target, &saveTo7thSlot_detoured, &saveTo7thSlot_original, "saveTo7thSlot");
+    InstallHook((void*)(g_processBaseAddress + 0x3bea00), &copyProgressBlock_detoured, &copyProgressBlock_original, "copyProgressBlock");
+    InstallHook((void*)(g_processBaseAddress + 0x3bf7d0), &copyProgressBlockOnEvent_detoured, &copyProgressBlockOnEvent_original, "copyProgressBlock (story event)");
+    InstallHook((void*)(g_processBaseAddress + 0x3be860), &copyToProgressBlock_detoured, &copyToProgressBlock_original, "copyToProgressBlock (new game)");
+    InstallHook((void*)(g_processBaseAddress + 0x3be700), &copyToProgressBlockOnLoad_detoured, &copyToProgressBlockOnLoad_original, "copyToProgressBlock (after load)");
 
     return true;
 }

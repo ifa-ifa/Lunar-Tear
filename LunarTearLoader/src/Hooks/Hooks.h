@@ -1,6 +1,5 @@
 #pragma once
 #include <Minhook.h>
-
 #include <Common/Logger.h>
 
 using enum Logger::LogCategory;
@@ -33,3 +32,4 @@ bool InstallEnumDevicesHooks();
 bool InstallSaveHooks();
 bool InstallStringHooks();
 bool InstallWeaponLoadHooks();
+bool InstallCostumeHooks();
